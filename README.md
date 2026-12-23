@@ -1,70 +1,202 @@
-# Django PostgreSQL Project
+# Drone Rental Platform
 
-## Project Overview
+![Drone Rental Platform — Django views, rental models, PostgreSQL and administration](docs/images/project-overview.png)
 
-# Description
-This project is a web-based application designed to facilitate the rental of unmanned aerial vehicles (UAVs), commonly referred to as drones. The platform caters to both individual enthusiasts and professional users by offering a user-friendly interface to browse, book, and manage drone rentals. The key objective is to streamline the process of renting drones, ensuring a seamless transaction from booking to flying, thereby addressing the growing demand for accessible UAV technology for various applications such as aerial photography, surveillance, and recreational flying.
+A Django web application for browsing rental drones, creating and updating bookings, tracking personal rentals, and managing drone inventory through Django administration.
 
-# Unique Problem Solved
-The unique problem addressed by this project lies in providing a centralized platform where users can access a variety of drones tailored to their specific needs without the hassle of contacting multiple vendors or dealing with complex logistics. By integrating features such as instant bookings, comprehensive drone specifications, and user account management, the platform removes significant barriers typically encountered in the drone rental market. Additionally, it enhances user engagement through a robust, secure, and scalable system.
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting started](#getting-started) · [Testing](#testing)
 
-# Core Features
-User Authentication System
-Allows users to sign up, log in, and manage their profiles.
-Ensures that drone rental activities are securely associated with authenticated users.
+## Overview
 
-Drone Management
-Admins can add, delete, update, and list drones available for rent.
-Each drone listing includes details such as brand, model, weight, and category.
-Rental Management
-
-Users can view available drones and book them based on specific dates and times.
-Users can manage their rentals by listing active and past rentals, updating booking times, or cancelling bookings.
-
-Advanced Search and Filtering
-Provides the ability to filter and search through the list of drones and rentals, enhancing user experience by allowing quick access to needed resources.
+The project demonstrates a complete server-rendered rental workflow built around Django applications, URL routing, forms, ORM models, and a PostgreSQL database. It separates account-related views from drone and rental operations.
 
 ## Features
 
-List the features of your project such as:
-- User authentication (login, logout, sign up)
-- Drone rental system
-- Admin panel for managing drones
+| User workflow | Implemented functionality |
+| --- | --- |
+| User accounts | Registration, login, and logout views using Django authentication forms. |
+| Drone catalog | List drones and search by brand, model, or category. |
+| Rental booking | Select a drone and an end date; create a rental and update its rental status. |
+| Rental history | View rentals associated with the current user. |
+| Rental changes | Edit rental dates or delete a rental through confirmation views. |
+| Administration | Manage drone and rental records using Django admin, with search and filters. |
 
-## Technology Stack
+## Screenshots
 
-- **Backend Framework:** Django 3.1
-- **Database:** PostgreSQL
-- **Frontend Technologies:** HTML, CSS (Bootstrap), JavaScript (optional jQuery)
-- **Other Dependencies:** See `requirements.txt`
+These images show the existing application running locally.
 
-## Getting Started
+| Drone catalog | Rental confirmation |
+| --- | --- |
+| [![Drone list with rental actions](screenshots/home.png)](screenshots/home.png) | [![Rental form with end date and confirmation](screenshots/rent_page.png)](screenshots/rent_page.png) |
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
+| Personal rental history | Django inventory administration |
+| --- | --- |
+| [![Personal rentals with update and delete actions](screenshots/my_rentals.png)](screenshots/my_rentals.png) | [![Django admin drone list and filters](screenshots/admin_drones.png)](screenshots/admin_drones.png) |
 
-# Clone the repository
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend framework | Python, Django (settings generated with version 5.0.4) |
+| Data access | Django ORM and migrations |
+| Database | PostgreSQL |
+| User interface | Django templates, HTML, CSS, Bootstrap 4.5 references |
+| Accounts | Django authentication forms and built-in `User` model |
+| Administration | Django Admin |
+| Tests | Django `TestCase` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User[Web browser] --> URLs[Django URL dispatcher]
+    URLs --> Users[Users app views and forms]
+    URLs --> Drones[Drones app views]
+    Users --> Auth[Django authentication]
+    Auth --> ORM[Django ORM]
+    Drones --> ORM
+    ORM --> DB[(PostgreSQL)]
+    Users --> Templates[Django templates]
+    Drones --> Templates
+    Templates --> User
+    Admin[Django admin] --> ORM
+```
+
+### Entity relationships
+
+```mermaid
+erDiagram
+    USER ||--o{ RENTAL : books
+    DRONE ||--o{ RENTAL : rented_as
+    USER {
+        int id PK
+        string username
+        string email
+    }
+    DRONE {
+        int id PK
+        string brand
+        string model
+        float weight
+        string category
+        boolean is_rented
+    }
+    RENTAL {
+        int id PK
+        int drone_id FK
+        int renter_id FK
+        datetime start_time
+        datetime end_time
+    }
+```
+
+### Rental creation flow
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant View as rent_drone view
+    participant ORM as Django ORM
+    participant DB as PostgreSQL
+    Browser->>View: POST rental end date
+    View->>ORM: Retrieve selected drone
+    ORM->>DB: Query drone
+    View->>ORM: Save rental for current user
+    ORM->>DB: Insert rental record
+    View->>ORM: Set drone.is_rented true
+    ORM->>DB: Update drone
+    View-->>Browser: Redirect to personal rentals
+```
+
+## Project structure
+
+```text
+drone-rental-platform/
+├── manage.py
+├── berkay/                    # Django settings, URLs and ASGI/WSGI entry points
+├── users/
+│   ├── forms.py               # Registration and login forms
+│   ├── views.py               # Account-related views
+│   └── templates/             # Account HTML pages
+├── drones/
+│   ├── models.py              # Drone and Rental models
+│   ├── views.py               # Catalog and rental operations
+│   ├── admin.py               # Administration configuration
+│   ├── migrations/           # Database schema migrations
+│   ├── templates/             # Catalog and rental pages
+│   └── tests.py               # Model and view tests
+└── screenshots/               # Existing application screenshots
+```
+
+## Application routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Redirect to the users login page. |
+| `/users/signup/` | User registration. |
+| `/users/login/` | User login. |
+| `/users/logout/` | Logout view. |
+| `/drones/drones/` | Drone catalog and search. |
+| `/drones/rent/<drone_id>/` | Show and submit a rental form. |
+| `/drones/my-rentals/` | Current user's rental list. |
+| `/drones/rentals/update/<rental_id>/` | Edit rental dates. |
+| `/drones/rentals/delete/<rental_id>/` | Confirm and remove a rental. |
+| `/admin/` | Django administration. |
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.10 or newer
+- PostgreSQL running locally or in a development environment
+
+```bash
 git clone https://github.com/itu-itis21-gursu20/drone-rental-platform.git
+cd drone-rental-platform
+python -m venv .venv
+```
 
-# Set up a virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows use `venv\Scripts\activate`
+Activate the virtual environment.
 
-# Install dependencies
-pip install -r requirements.txt
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-# Set up your PostgreSQL database
-It is explained how to configure the database settings in settings.py
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
 
-# Run migrations
+The repository does not contain a dependency manifest. Install the Django version recorded in the settings and a PostgreSQL driver for local reproduction.
+
+```bash
+python -m pip install "Django==5.0.4" "psycopg[binary]"
+```
+
+Create a local PostgreSQL database and configure the `DATABASES` section in [`berkay/settings.py`](berkay/settings.py) with your own database name, host, port, username and password. Use disposable local credentials and a local Django secret key.
+
+```bash
 python manage.py migrate
-
-# Start the development server
+python manage.py createsuperuser
 python manage.py runserver
+```
 
-The program starts at http://127.0.0.1:8000/ in your web browser
-If you want to enter administration system of program, you should enter http://127.0.0.1:8000/admin/ url.
+Open `http://127.0.0.1:8000/admin/` and add a demo drone after signing in with the local admin account. Then open `http://127.0.0.1:8000/users/login/` to explore the user rental workflow.
 
-# Running Tests
+## Testing
+
+```bash
 python manage.py test
+```
 
+The [`drones/tests.py`](drones/tests.py) suite checks model creation, URL accessibility and template selection. The configured PostgreSQL user needs permission to create a test database.
 
+## Further development
+
+- Extend view-level authentication and rental ownership checks throughout the rental workflow.
+- Add booking-window validation and transaction-safe handling of overlapping reservations.
+- Improve logout redirects and form validation, and expand automated tests for the account and rental flows.
+- Add a reproducible dependency manifest and environment-based database settings.
+
+This implementation illustrates server-rendered application design, relational modeling, Django ORM usage, and administration workflows in a concrete rental domain.
