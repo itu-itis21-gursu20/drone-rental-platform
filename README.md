@@ -43,7 +43,7 @@ List the features of your project such as:
 These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
 
 # Clone the repository
-git clone https://github.com/itu-itis21-gursu20/baykar-rent-drone-project.git
+git clone https://github.com/itu-itis21-gursu20/drone-rental-platform.git
 
 # Set up a virtual environment
 python -m venv venv
